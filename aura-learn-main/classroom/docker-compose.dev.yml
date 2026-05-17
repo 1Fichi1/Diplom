@@ -1,0 +1,14 @@
+# Только API в Linux-контейнере (обходит блокировку cryptography DLL в Windows).
+# Из папки classroom: docker compose -f docker-compose.dev.yml up --build
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    command: uvicorn config.asgi:application --host 0.0.0.0 --port 8000 --reload
+    volumes:
+      - ./backend:/app
+    ports:
+      - "8000:8000"
+    environment:
+      DJANGO_SETTINGS_MODULE: config.settings.development

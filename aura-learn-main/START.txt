@@ -1,0 +1,50 @@
+Classroom — как запустить локально (Windows)
+============================================
+
+ПРОБЛЕМА «вход не работает» часто из‑за Python 3.14 + пакет cryptography (Rust DLL),
+который блокирует политика Windows. Решение: отдельный venv и зависимости БЕЗ
+djangorestframework-simplejwt[crypto] (уже исправлено в requirements.txt).
+
+СПОСОБ A — рекомендуется (чистый venv в папке бэкенда)
+------------------------------------------------------
+1) В корне репозитория:
+   npm install   npm run setup:backend
+   (или вручную: powershell -ExecutionPolicy Bypass -File scripts\rebuild-backend.ps1)
+
+2) Терминал 1 — API (нужен Daphne для WebSocket чата):
+   cd classroom\backend
+   .\.venv\Scripts\Activate.ps1
+   python -m daphne -b 0.0.0.0 -p 8000 config.asgi:application
+   (runserver НЕ поддерживает /ws/ — чат без Daphne работает через REST + опрос)
+
+3) Терминал 2 — фронт:
+   cd <корень репозитория>
+   npm run dev
+   Откройте http://localhost:8080/login
+
+4) Тестовый вход (после ensure_dev_user):
+   Email:    dev@classroom.local
+   Пароль:   DevPass123!
+
+Если venv не создаётся: установите Python 3.12 с python.org и в скрипте
+rebuild-backend.ps1 уже пробуются py -3.12 и py -3.11.
+
+СПОСОБ B — Docker (если Windows блокирует pip/venv)
+----------------------------------------------------
+Из папки classroom (нужен Docker Desktop):
+
+ docker compose -f docker-compose.dev.yml up --build
+
+Затем в другом терминале из корня репозитория: npm run dev
+Первый раз в контейнере создайте пользователя:
+
+   docker compose -f docker-compose.dev.yml exec backend python manage.py ensure_dev_user
+
+Фронт: http://localhost:8080  API: http://127.0.0.1:8000
+
+ВАЖНО
+-----
+- Не задавайте VITE_API_URL с суффиксом /api (будет /api/api/...).
+- Настройки бэкенда: classroom\backend\config\settings\ (без .env).
+- Если меняли код JWT: удалите старый глобальный пакет cryptography
+  (pip uninstall cryptography) или всегда используйте только .venv бэкенда.
