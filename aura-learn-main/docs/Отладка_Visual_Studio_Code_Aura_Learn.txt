@@ -1,0 +1,323 @@
+================================================================================
+  ОТЛАДКА В VISUAL STUDIO CODE — Aura Learn
+  Полная инструкция (как в Visual Studio): что установить, какие файлы, F5
+================================================================================
+
+Проект: фронт (Vite + React, порт 8080) + бэкенд (Django REST, порт 8000).
+В репозитории уже добавлены файлы:
+  .vscode/launch.json      — конфигурации запуска отладки
+  .vscode/tasks.json       — задача «npm run dev» перед full-stack
+  .vscode/extensions.json  — рекомендуемые расширения
+
+
+================================================================================
+ЧАСТЬ 1. УСТАНОВКА (один раз)
+================================================================================
+
+1.1. Расширения VS Code
+-----------------------
+Откройте проект → VS Code предложит «Install Recommended Extensions», либо вручную:
+
+  • Python (ms-python.python) — отладка Django
+  • Python Debugger (debugpy) — обычно ставится с Python
+  • Pylance — подсказки по Python
+  • ESLint — линтер фронта
+  • JavaScript Debugger — встроен в VS Code / используется для Chrome
+
+Команда палитры: Ctrl+Shift+P → «Extensions: Show Recommended Extensions»
+
+
+1.2. Python-окружение бэкенда
+-----------------------------
+Терминал VS Code (Ctrl+`):
+
+  cd classroom\backend
+  python -m venv .venv
+  .venv\Scripts\activate          REM Windows
+  pip install -r requirements.txt
+  pip install debugpy             REM для отладчика (если ещё нет)
+
+Выберите интерпретатор: Ctrl+Shift+P → «Python: Select Interpreter»
+  → classroom/backend/.venv/Scripts/python.exe
+
+
+1.3. PostgreSQL (как в development.py)
+--------------------------------------
+Файл: classroom/backend/config/settings/development.py
+
+  БД: mentora, пользователь: postgres, пароль: 1, host: 127.0.0.1, port: 5432
+
+Создайте БД в pgAdmin или:
+
+  psql -U postgres -c "CREATE DATABASE mentora;"
+
+Миграции (терминал, venv активирован, cwd = classroom/backend):
+
+  python manage.py migrate
+  python manage.py seed_demo_users    REM если есть демо-пользователи
+
+
+1.4. Node.js для фронта
+-----------------------
+В корне репозитория (aura-learn-main):
+
+  npm install
+
+
+================================================================================
+ЧАСТЬ 2. ФАЙЛЫ ПРОЕКТА — ЧТО ЗА ЧТО ОТВЕЧАЕТ
+================================================================================
+
+  .vscode/launch.json
+      Список конфигураций отладки (выпадающий список рядом с F5).
+
+  .vscode/tasks.json
+      Задача «npm: dev» — поднимает Vite перед compound «Full stack».
+
+  classroom/backend/manage.py
+      Точка входа Django (runserver).
+
+  classroom/backend/config/settings/development.py
+      DEBUG=True, PostgreSQL, CORS для :8080 и :5173.
+
+  classroom/backend/config/asgi.py
+      ASGI (HTTP + WebSocket чат). Для отладки WS — конфиг «Uvicorn».
+
+  vite.config.ts
+      Порт 8080, прокси /api и /ws → localhost:8000.
+
+  src/lib/api.ts
+      Axios + JWT; запросы на /api/...
+
+  src/pages/Login.tsx
+      Пример точки останова на фронте.
+
+  classroom/backend/apps/users/views.py
+      LoginView, MeView — пример точки останова на API.
+
+
+================================================================================
+ЧАСТЬ 3. КАК СТАВИТЬ ТОЧКИ ОСТАНОВА (BREAKPOINTS)
+================================================================================
+
+Как в Visual Studio:
+  • Откройте файл .py или .tsx
+  • Слева от номера строки щёлкните — появится красная точка
+  • F5 — запуск с остановкой на этой строке
+
+Типы:
+  • Обычная точка останова — красный кружок
+  • Условная — правый клик по точке → Edit Breakpoint → Expression
+  • Logpoint — правый клик → Add Logpoint (пишет в Debug Console без остановки)
+
+Панели при остановке (слева):
+  Variables   — локальные переменные
+  Watch       — выражения (например request.data)
+  Call Stack  — цепочка вызовов
+  Debug Console — выполнить код (Python/JS)
+
+
+================================================================================
+ЧАСТЬ 4. ОТЛАДКА БЭКЕНДА (Python / Django)
+================================================================================
+
+4.1. Какой конфиг выбрать (launch.json)
+---------------------------------------
+  «Python: Django (runserver)»
+      Обычные HTTP API, админка, большинство views.
+      Запускает: python manage.py runserver 127.0.0.1:8000
+
+  «Python: Uvicorn (ASGI + WebSocket)»
+      Если отлаживаете чат по WebSocket (apps/chat/consumers.py).
+      Запускает uvicorn config.asgi:application --reload
+
+  «Python: pytest»
+      Остановка в тестах classroom/backend/tests/
+
+
+4.2. Пошагово — отладка входа (API)
+-----------------------------------
+1) Откройте: classroom/backend/apps/users/views.py
+2) Найдите класс LoginView, метод post (примерно строка с def post)
+3) Поставьте точку останова на первой строке внутри post
+4) Вверху Run and Debug (Ctrl+Shift+D) выберите «Python: Django (runserver)»
+5) Нажмите F5 (или зелёная стрелка Start Debugging)
+6) В терминале должно появиться: Starting development server at http://127.0.0.1:8000/
+7) Во втором терминале: npm run dev  (корень проекта) — если фронт ещё не запущен
+8) Браузер: http://localhost:8080/login — войдите
+9) VS Code остановится на breakpoint — смотрите request.data, serializer
+
+
+4.3. Пошагово — отладка курса (ViewSet)
+---------------------------------------
+1) Файл: classroom/backend/apps/courses/views.py
+2) Точка останова в CourseViewSet.create или retrieve
+3) F5 → «Python: Django (runserver)»
+4) С фронта создайте/откройте курс — выполнение остановится в view
+
+
+4.4. Горячие клавиши (как VS)
+-----------------------------
+  F5          Continue / Start
+  F10         Step Over (шаг через строку)
+  F11         Step Into (войти в функцию)
+  Shift+F11   Step Out
+  Shift+F5    Stop debugging
+  Ctrl+Shift+F5 Restart
+
+
+4.5. Если точка не срабатывает
+------------------------------
+  • Убедитесь, что запущена отладка F5, а не просто runserver в терминале без debugpy
+  • В launch.json стоит "justMyCode": false — уже включено
+  • Перезапустите отладку после смены .py файла (или включён reload)
+  • Проверьте DJANGO_SETTINGS_MODULE=config.settings.development
+
+
+================================================================================
+ЧАСТЬ 5. ОТЛАДКА ФРОНТЕНДА (React / TypeScript)
+================================================================================
+
+5.1. Запуск
+-----------
+Вариант А — всё сразу:
+  1) Ctrl+Shift+D
+  2) Выберите «Full stack: Django + Chrome»
+  3) F5
+     → сначала поднимется npm run dev (Vite :8080)
+     → затем Django :8000
+     → откроется Chrome с отладчиком
+
+Вариант B — только фронт:
+  1) Терминал: npm run dev
+  2) Конфиг «Chrome: Aura Learn (frontend)»
+  3) F5 — откроется Chrome
+
+
+5.2. Пример — отладка логина
+----------------------------
+1) Файл: src/pages/Login.tsx
+2) Точка останова в функции onSubmit (перед await login(...))
+3) Конфиг «Chrome: Aura Learn (frontend)» → F5
+4) Введите email/пароль на форме — остановка в TS
+5) Смотрите Variables: email, password, ошибки
+
+
+5.3. Отладка API-запросов с фронта
+----------------------------------
+1) src/lib/api.ts — breakpoint в interceptor request/response
+2) Или в хуке: src/hooks/useAuth.ts / stores/authStore.ts
+
+
+5.4. Важно про прокси
+---------------------
+Файл vite.config.ts проксирует /api → http://127.0.0.1:8000
+
+Не задавайте VITE_API_URL в .env (или оставьте пустым) — тогда запросы идут
+через прокси и CORS проще.
+
+Для отладки только бэкенда можно вызывать API из Swagger:
+  http://127.0.0.1:8000/api/docs/
+
+
+================================================================================
+ЧАСТЬ 6. FULL STACK — ОБА СЛОЯ ОДНОВРЕМЕННО
+================================================================================
+
+1) PostgreSQL запущен, migrate выполнен
+2) Ctrl+Shift+D → «Full stack: Django + Chrome»
+3) F5
+4) Точки останова:
+     • src/pages/Login.tsx — onSubmit
+     • apps/users/views.py — LoginView.post
+5) Логин в браузере:
+     Сначала может остановиться фронт (onSubmit),
+     затем при запросе /api/auth/login/ — бэкенд (если оба breakpoint)
+
+
+Порядок остановок зависит от того, где поставлены точки.
+
+
+================================================================================
+ЧАСТЬ 7. ПРИМЕР ДЛЯ ОТЧЁТА / ДИПЛОМА («пример отладки»)
+================================================================================
+
+Сценарий: «Проверка выставления оценки за задание»
+
+Шаг 1 — Точки останова
+  • classroom/backend/apps/assignments/views.py → SubmissionGradeView.patch
+  • src/components/course/RealCourseWorkspace.tsx → saveGrade (или аналог)
+
+Шаг 2 — Запуск
+  • Full stack: Django + Chrome (F5)
+
+Шаг 3 — Действия в UI
+  • Войти как преподаватель
+  • Курс → задание → проверка работы студента → выставить оценку → Сохранить
+
+Шаг 4 — Что показать на скриншотах для отчёта
+  1) VS Code с красными точками в views.py и RealCourseWorkspace.tsx
+  2) Остановка на бэкенде: Variables — request.data (points_earned, feedback)
+  3) Call Stack — от patch до сериализатора
+  4) Debug Console: print(submission.id) или оценка после save
+  5) Ответ 200 в Network браузера (вкладка Network, запрос .../grade/)
+
+Шаг 5 — Подпись в тексте работы
+  «Отладка выполнялась в Visual Studio Code с расширением Python Debugger
+   и встроенным отладчиком JavaScript. Конфигурации запуска описаны в
+   .vscode/launch.json. Точки останова установлены в обработчике API
+   SubmissionGradeView и в клиентском методе сохранения оценки.»
+
+
+================================================================================
+ЧАСТЬ 8. ОТЛАДКА ЧЕРЕЗ DOCKER (если бэкенд в контейнере)
+================================================================================
+
+Локальная отладка проще без Docker. Если backend в docker-compose.dev.yml:
+
+  • Обычный F5 на Windows может не цепляться к коду в контейнере
+  • Вариант: бэкенд отлаживать локально (venv + runserver), фронт npm run dev
+  • Либо добавить в Dockerfile debugpy и проброс порта 5678 (отдельная настройка)
+
+Рекомендация для учебного примера: **не Docker**, а launch.json + локальный venv.
+
+
+================================================================================
+ЧАСТЬ 9. ЧАСТЫЕ ОШИБКИ
+================================================================================
+
+  «Connection refused» на login
+      → Бэкенд не запущен на :8000 или не тот конфиг отладки
+
+  CORS error
+      → Запускайте фронт на :8080 (vite.config.ts), не обходите прокси
+
+  psycopg / database does not exist
+      → Создайте БД mentora, проверьте пароль в development.py
+
+  Breakpoint серый (unbound)
+      → Файл не тот интерпретатор / отладка не запущена
+
+  Chrome не открывается
+      → Установите Google Chrome; закройте другие отладочные сессии Chrome
+
+  WebSocket чат не работает при runserver
+      → Используйте конфиг «Python: Uvicorn (ASGI + WebSocket)»
+
+
+================================================================================
+ЧАСТЬ 10. КРАТКАЯ ШПАРГАЛКА
+================================================================================
+
+  F5 + «Python: Django»     → отладка API
+  F5 + «Chrome: frontend»   → отладка React (сначала npm run dev)
+  F5 + «Full stack»         → оба сразу
+
+  Файлы для примеров:
+    apps/users/views.py          — авторизация
+    apps/assignments/views.py    — оценки
+    apps/courses/views.py        — курсы
+    src/pages/Login.tsx          — вход
+    src/lib/api.ts               — HTTP-клиент
+
+================================================================================

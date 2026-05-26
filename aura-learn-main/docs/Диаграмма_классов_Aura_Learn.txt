@@ -1,0 +1,523 @@
+================================================================================
+  ДИАГРАММА КЛАССОВ (модели данных) — Aura Learn (Classroom)
+  UML, как на учебном примере (Request / User / Role)
+================================================================================
+
+Источник: classroom/backend/apps/*/models.py (Django ORM)
+Роль — поле CustomUser.role (enum), отдельного класса Role в БД нет.
+
+--------------------------------------------------------------------------------
+КЛАССЫ И АТРИБУТЫ (для прямоугольников на диаграмме)
+--------------------------------------------------------------------------------
+
+┌─ CustomUser ─────────────────────────────────────────────────────────────┐
+│ Id: Guid                                                                  │
+│ Username: string                                                          │
+│ Email: string                                                             │
+│ PasswordHash: string                                                      │
+│ FullName: string                                                          │
+│ Role: string          // STUDENT | TEACHER | ADMIN | MODERATOR            │
+│ AccountStatus: string // ACTIVE | INACTIVE | BLOCKED | DELETED            │
+│ IsVerified: bool                                                          │
+│ IsActive: bool                                                            │
+│ DateJoined: DateTime                                                      │
+│ LastSeen: DateTime?                                                       │
+│ Language: string                                                          │
+│ Theme: string                                                             │
+└───────────────────────────────────────────────────────────────────────────┘
+
+┌─ UserSettings ───────────────────────────────────────────────────────────┐
+│ Id: int                                                                   │
+│ UserId: Guid          // FK → CustomUser, 1:1                           │
+│ EmailNotifications: bool                                                  │
+│ PushNotifications: bool                                                   │
+│ ProfileVisibility: string                                                 │
+│ TwoFactorEnabled: bool                                                    │
+└───────────────────────────────────────────────────────────────────────────┘
+
+┌─ Category ───────────────────────────────────────────────────────────────┐
+│ Id: int                                                                   │
+│ ParentId: int?        // FK → Category (самоссылка)                       │
+│ Name: string                                                              │
+│ Slug: string                                                              │
+│ Order: int                                                                │
+└───────────────────────────────────────────────────────────────────────────┘
+
+┌─ Course ─────────────────────────────────────────────────────────────────┐
+│ Id: Guid                                                                  │
+│ TeacherId: Guid       // FK → CustomUser                                  │
+│ CategoryId: int?      // FK → Category                                    │
+│ Title: string                                                             │
+│ Slug: string                                                              │
+│ Description: string                                                       │
+│ Status: string        // DRAFT | PUBLISHED | ARCHIVED | SUSPENDED         │
+│ Visibility: string    // PUBLIC | PRIVATE | INVITE_ONLY                     │
+│ Level: string                                                             │
+│ CreatedAt: DateTime                                                       │
+│ PublishedAt: DateTime?                                                    │
+└───────────────────────────────────────────────────────────────────────────┘
+
+┌─ Enrollment ─────────────────────────────────────────────────────────────┐
+│ Id: int                                                                   │
+│ StudentId: Guid       // FK → CustomUser                                  │
+│ CourseId: Guid        // FK → Course                                      │
+│ Status: string        // ACTIVE | COMPLETED | DROPPED                     │
+│ ProgressPercent: float                                                    │
+│ EnrolledAt: DateTime                                                      │
+│ CompletedAt: DateTime?                                                    │
+│ CertificateIssued: bool                                                   │
+└───────────────────────────────────────────────────────────────────────────┘
+
+┌─ Section ────────────────────────────────────────────────────────────────┐
+│ Id: int                                                                   │
+│ CourseId: Guid        // FK → Course                                      │
+│ Title: string                                                             │
+│ Order: int                                                                │
+│ IsPublished: bool                                                         │
+└───────────────────────────────────────────────────────────────────────────┘
+
+┌─ Lesson ─────────────────────────────────────────────────────────────────┐
+│ Id: int                                                                   │
+│ SectionId: int        // FK → Section                                     │
+│ Title: string                                                             │
+│ Type: string          // VIDEO | TEXT | PDF | QUIZ | LINK                  │
+│ Content: string                                                           │
+│ VideoUrl: string                                                          │
+│ Order: int                                                                │
+│ IsPublished: bool                                                         │
+│ DurationMinutes: int                                                      │
+└───────────────────────────────────────────────────────────────────────────┘
+
+┌─ LessonCompletion ───────────────────────────────────────────────────────┐
+│ Id: int                                                                   │
+│ StudentId: Guid       // FK → CustomUser                                  │
+│ LessonId: int         // FK → Lesson                                      │
+│ CompletedAt: DateTime                                                     │
+└───────────────────────────────────────────────────────────────────────────┘
+
+┌─ Assignment ─────────────────────────────────────────────────────────────┐
+│ Id: int                                                                   │
+│ CourseId: Guid        // FK → Course                                      │
+│ TeacherId: Guid       // FK → CustomUser                                  │
+│ Title: string                                                             │
+│ Instructions: string                                                      │
+│ DueDate: DateTime?                                                        │
+│ MaxPoints: decimal                                                        │
+│ Status: string        // DRAFT | ACTIVE | CLOSED                          │
+│ GradingType: string   // PASS_FAIL | SCORE                                │
+│ CreatedAt: DateTime                                                       │
+└───────────────────────────────────────────────────────────────────────────┘
+
+┌─ Submission ─────────────────────────────────────────────────────────────┐
+│ Id: int                                                                   │
+│ AssignmentId: int     // FK → Assignment                                  │
+│ StudentId: Guid       // FK → CustomUser                                  │
+│ TextContent: string                                                       │
+│ SubmittedAt: DateTime                                                     │
+│ IsLate: bool                                                              │
+│ Status: string        // SUBMITTED | UNDER_REVIEW | GRADED | RETURNED   │
+└───────────────────────────────────────────────────────────────────────────┘
+
+┌─ Grade ──────────────────────────────────────────────────────────────────┐
+│ Id: int                                                                   │
+│ SubmissionId: int     // FK → Submission, 1:1                             │
+│ GradedById: Guid?     // FK → CustomUser                                  │
+│ PointsEarned: decimal                                                     │
+│ Feedback: string                                                          │
+│ GradedAt: DateTime                                                        │
+│ RubricScores: JSON                                                        │
+└───────────────────────────────────────────────────────────────────────────┘
+
+┌─ ChatRoom ───────────────────────────────────────────────────────────────┐
+│ Id: int                                                                   │
+│ CourseId: Guid?       // FK → Course (опционально)                        │
+│ Type: string          // DIRECT | COURSE | GROUP                          │
+│ Name: string                                                              │
+│ CreatedAt: DateTime                                                       │
+│ // M2M: Members → CustomUser                                              │
+└───────────────────────────────────────────────────────────────────────────┘
+
+┌─ Message ──────────────────────────────────────────────────────────────┐
+│ Id: int                                                                   │
+│ RoomId: int           // FK → ChatRoom                                    │
+│ SenderId: Guid        // FK → CustomUser                                  │
+│ Content: string                                                           │
+│ MessageType: string   // TEXT | FILE | IMAGE | SYSTEM                     │
+│ SentAt: DateTime                                                          │
+│ IsDeleted: bool                                                           │
+│ EditedAt: DateTime?                                                       │
+└───────────────────────────────────────────────────────────────────────────┘
+
+┌─ Notification ───────────────────────────────────────────────────────────┐
+│ Id: int                                                                   │
+│ RecipientId: Guid     // FK → CustomUser                                  │
+│ SenderId: Guid?       // FK → CustomUser                                  │
+│ Type: string                                                              │
+│ Title: string                                                             │
+│ Body: string                                                              │
+│ IsRead: bool                                                              │
+│ CreatedAt: DateTime                                                       │
+│ ActionUrl: string                                                         │
+└───────────────────────────────────────────────────────────────────────────┘
+
+┌─ SystemLog ──────────────────────────────────────────────────────────────┐
+│ Id: int                                                                   │
+│ UserId: Guid?         // FK → CustomUser                                  │
+│ Level: string         // INFO | WARNING | ERROR | CRITICAL                │
+│ Action: string                                                            │
+│ Description: string                                                       │
+│ CreatedAt: DateTime                                                       │
+│ Data: JSON                                                                │
+└───────────────────────────────────────────────────────────────────────────┘
+
+// Дополнительно (можно вторым рядом или не включать в «короткую» схему):
+// Certificate, Forum, Thread, Reply, CommunityEvent, SupportTicket,
+// StudyGroup, CourseInvite, SubmissionAttachment, MessageRead
+
+
+--------------------------------------------------------------------------------
+СВЯЗИ (подписи на стрелках — как UserId, RequestId на примере)
+--------------------------------------------------------------------------------
+
+  CustomUser ──TeacherId──► Course
+  CustomUser ──StudentId──► Enrollment
+  Category ──CategoryId──► Course
+  Course ──CourseId──► Enrollment
+  Course ──CourseId──► Section ──SectionId──► Lesson
+  CustomUser ──StudentId──► LessonCompletion
+  Lesson ──LessonId──► LessonCompletion
+
+  Course ──CourseId──► Assignment
+  CustomUser ──TeacherId──► Assignment
+  Assignment ──AssignmentId──► Submission
+  CustomUser ──StudentId──► Submission
+  Submission ──SubmissionId──► Grade (1:1)
+  CustomUser ──GradedById──► Grade
+
+  Course ──CourseId──► ChatRoom (опц.)
+  ChatRoom ──RoomId──► Message
+  CustomUser ──SenderId──► Message
+
+  CustomUser ──RecipientId──► Notification
+  CustomUser ──SenderId──► Notification (опц.)
+
+  CustomUser ──UserId──► UserSettings (1:1)
+  CustomUser ──UserId──► SystemLog (опц.)
+
+  Category ──ParentId──► Category (иерархия)
+
+
+--------------------------------------------------------------------------------
+СООТВЕТСТВИЕ ПРИМЕРУ (заявки)
+--------------------------------------------------------------------------------
+
+  User              →  CustomUser (+ UserSettings)
+  Role (таблица)    →  поле Role в CustomUser (на диаграмме — stereotype <<enum>>)
+  Request           →  Course (центр) + Enrollment
+  RequestType       →  Category, поле Level/Status у Course
+  RequestStatus       →  поля Status у Course, Enrollment, Assignment, Submission
+  Comment           →  Message (чат)
+  Photo             →  файлы Lesson / Submission (поля File, AttachmentUrl)
+  Notification      →  Notification
+  RequestStatusHistory →  нет отдельного класса
+  VerificationCode  →  нет (is_verified + API recovery)
+  AuditLog          →  SystemLog
+
+
+================================================================================
+ПРОМПТ ДЛЯ ИИ — СКОПИРОВАТЬ ЦЕЛИКОМ (+ приложить скрин примера)
+================================================================================
+
+Нарисуй UML-диаграмму классов (модели данных) для платформы онлайн-обучения Aura Learn — в ТОЧНОМ визуальном стиле приложенного учебного примера (чёрно-белая схема, прямоугольники-классы, атрибуты с типами, стрелки с подписью FK на линии).
+
+ТРЕБОВАНИЯ К ОФОРМЛЕНИЮ:
+- 11 классов (как в примере), без методов, только атрибуты
+- Формат атрибута: ИмяПоля: тип (nullable — знак ?)
+- Имена классов и полей — PascalCase на английском (CustomUser, CourseId)
+- Связи: линия + стрелка к родителю + подпись FK на линии (TeacherId, CourseId…)
+- Course — в центре (аналог Request в примере)
+- Отдельного класса Role НЕТ: роль хранится в CustomUser.Role (string)
+- Не добавляй оплату, Telegram, VerificationCode, RequestStatusHistory
+- Заголовок схемы: «Диаграмма классов. Aura Learn»
+- Результат: готовый SVG или PlantUML (чтобы экспорт в PNG для отчёта)
+
+КЛАССЫ И АТРИБУТЫ (скопируй на диаграмму дословно):
+
+CustomUser
+  Id: Guid
+  Role: string
+  LastName: string
+  FirstName: string
+  Email: string
+  PasswordHash: string
+  IsActive: bool
+  CreatedAt: DateTime
+  UpdatedAt: DateTime?
+  EmailVerified: bool
+  AccountStatus: string
+  LastSeen: DateTime?
+
+Category
+  Id: int
+  ParentId: int?
+  Name: string
+  Description: string
+  Slug: string
+
+Course
+  Id: Guid
+  TeacherId: Guid
+  CategoryId: int?
+  Title: string
+  Description: string
+  Status: string
+  Visibility: string
+  Level: string
+  CreatedAt: DateTime
+  UpdatedAt: DateTime
+  PublishedAt: DateTime?
+
+Enrollment
+  Id: int
+  StudentId: Guid
+  CourseId: Guid
+  Status: string
+  ProgressPercent: float
+  EnrolledAt: DateTime
+  CompletedAt: DateTime?
+
+Lesson
+  Id: int
+  CourseId: Guid
+  SectionId: int?
+  Title: string
+  Type: string
+  Content: string
+  Order: int
+  IsPublished: bool
+
+Assignment
+  Id: int
+  CourseId: Guid
+  TeacherId: Guid
+  Title: string
+  Instructions: string
+  DueDate: DateTime?
+  MaxPoints: decimal
+  Status: string
+  CreatedAt: DateTime
+
+Submission
+  Id: int
+  AssignmentId: int
+  StudentId: Guid
+  TextContent: string
+  SubmittedAt: DateTime
+  IsLate: bool
+  Status: string
+
+Grade
+  Id: int
+  SubmissionId: int
+  GradedById: Guid?
+  PointsEarned: decimal
+  Feedback: string
+  GradedAt: DateTime
+
+Message
+  Id: int
+  CourseId: Guid
+  UserId: Guid
+  Text: string
+  MessageType: string
+  CreatedAt: DateTime
+  IsDeleted: bool
+
+Notification
+  Id: int
+  RecipientId: Guid
+  SenderId: Guid?
+  Title: string
+  Body: string
+  IsRead: bool
+  CreatedAt: DateTime
+
+SystemLog
+  Id: int
+  TableName: string
+  Operation: string
+  RecordId: string
+  OldData: string?
+  NewData: string?
+  UserId: Guid?
+  CreatedAt: DateTime
+
+СВЯЗИ (обязательные подписи на стрелках):
+  CustomUser ← TeacherId — Course
+  Category ← CategoryId — Course
+  CustomUser ← StudentId — Enrollment
+  Course ← CourseId — Enrollment
+  Course ← CourseId — Lesson
+  Course ← CourseId — Assignment
+  CustomUser ← TeacherId — Assignment
+  Assignment ← AssignmentId — Submission
+  CustomUser ← StudentId — Submission
+  Submission ← SubmissionId — Grade (1:1)
+  CustomUser ← GradedById — Grade
+  Course ← CourseId — Message
+  CustomUser ← UserId — Message
+  CustomUser ← RecipientId — Notification
+  CustomUser ← SenderId — Notification
+  CustomUser ← UserId — SystemLog
+
+Раскладка: CustomUser слева или сверху, Course в центре, Category и SystemLog по краям, остальные вокруг Course — как User и Request в примере.
+
+---
+
+================================================================================
+PLANTUML (вставить на plantuml.com → PNG/SVG)
+================================================================================
+
+@startuml AuraLearn_Classes
+title Диаграмма классов. Aura Learn
+
+class CustomUser {
+  Id: Guid
+  Username: string
+  Email: string
+  PasswordHash: string
+  FullName: string
+  Role: string
+  AccountStatus: string
+  IsVerified: bool
+  DateJoined: DateTime
+}
+
+class UserSettings {
+  Id: int
+  UserId: Guid
+  EmailNotifications: bool
+  ProfileVisibility: string
+}
+
+class Category {
+  Id: int
+  ParentId: int?
+  Name: string
+  Slug: string
+}
+
+class Course {
+  Id: Guid
+  TeacherId: Guid
+  CategoryId: int?
+  Title: string
+  Slug: string
+  Status: string
+  CreatedAt: DateTime
+}
+
+class Enrollment {
+  Id: int
+  StudentId: Guid
+  CourseId: Guid
+  Status: string
+  ProgressPercent: float
+  EnrolledAt: DateTime
+}
+
+class Section {
+  Id: int
+  CourseId: Guid
+  Title: string
+  Order: int
+}
+
+class Lesson {
+  Id: int
+  SectionId: int
+  Title: string
+  Type: string
+  Order: int
+}
+
+class Assignment {
+  Id: int
+  CourseId: Guid
+  TeacherId: Guid
+  Title: string
+  DueDate: DateTime?
+  MaxPoints: decimal
+  Status: string
+}
+
+class Submission {
+  Id: int
+  AssignmentId: int
+  StudentId: Guid
+  SubmittedAt: DateTime
+  IsLate: bool
+  Status: string
+}
+
+class Grade {
+  Id: int
+  SubmissionId: int
+  GradedById: Guid?
+  PointsEarned: decimal
+  Feedback: string
+}
+
+class ChatRoom {
+  Id: int
+  CourseId: Guid?
+  Type: string
+}
+
+class Message {
+  Id: int
+  RoomId: int
+  SenderId: Guid
+  Content: string
+  SentAt: DateTime
+}
+
+class Notification {
+  Id: int
+  RecipientId: Guid
+  SenderId: Guid?
+  Title: string
+  IsRead: bool
+  CreatedAt: DateTime
+}
+
+class SystemLog {
+  Id: int
+  UserId: Guid?
+  Level: string
+  Action: string
+  CreatedAt: DateTime
+}
+
+CustomUser "1" --> "0..*" Course : TeacherId
+Category "0..1" --> "0..*" Course : CategoryId
+CustomUser "1" --> "0..*" Enrollment : StudentId
+Course "1" --> "0..*" Enrollment : CourseId
+Course "1" --> "0..*" Section : CourseId
+Section "1" --> "0..*" Lesson : SectionId
+Course "1" --> "0..*" Assignment : CourseId
+CustomUser "1" --> "0..*" Assignment : TeacherId
+Assignment "1" --> "0..*" Submission : AssignmentId
+CustomUser "1" --> "0..*" Submission : StudentId
+Submission "1" --> "0..1" Grade : SubmissionId
+CustomUser "0..1" --> "0..*" Grade : GradedById
+Course "0..1" --> "0..*" ChatRoom : CourseId
+ChatRoom "1" --> "0..*" Message : RoomId
+CustomUser "1" --> "0..*" Message : SenderId
+CustomUser "1" --> "0..*" Notification : RecipientId
+CustomUser "1" --> "0..1" UserSettings : UserId
+CustomUser "0..1" --> "0..*" SystemLog : UserId
+
+@enduml
+
+================================================================================

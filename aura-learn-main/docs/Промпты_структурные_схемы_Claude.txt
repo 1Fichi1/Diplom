@@ -1,0 +1,238 @@
+================================================================================
+ПРОМПТЫ ДЛЯ CLAUDE — структурные схемы Aura Learn (как на примерах с .NET/React)
+Скопируйте нужный блок целиком в Claude. Приложите скрин-пример, если Claude Artifacts/рисование.
+================================================================================
+
+
+████████████████████████████████████████████████████████████████████████████████
+ПРОМПТ 1 — СТРУКТУРНАЯ СХЕМА: СЕРВЕРНАЯ ЧАСТЬ
+████████████████████████████████████████████████████████████████████████████████
+
+Нарисуй структурную схему серверной части проекта **Aura Learn (Classroom)** — 
+в том же стиле, что учебный пример с C# .NET API (дерево файлов в прямоугольниках, 
+стрелки зависимостей сверху вниз и от центрального узла).
+
+**Стиль (обязательно):**
+- Узлы: скруглённые прямоугольники, внутри — точное имя файла.
+- Центральный узел входа — **config/urls.py** (светло-голубая заливка).
+- База данных — цилиндр **PostgreSQL** (светло-голубой), в dev может быть SQLite.
+- Стрелки с наконечником: от конфигурации к входу, от входа к views, от models к БД.
+- Не выдумывай файлов, которых нет в списке ниже.
+- Подпись диаграммы: «Структурная схема. Серверная часть. Aura Learn».
+- Формат вывода: **SVG** (предпочтительно) или код для **draw.io**, или **Mermaid flowchart** 
+  с комментарием «раскладка как на примере — широкое дерево».
+
+**Верхний уровень (конфигурация) → указывают на urls.py / asgi.py:**
+- requirements.txt
+- manage.py
+- config/settings/base.py
+- config/settings/development.py
+- config/settings/production.py
+- docker-compose.yml (корень classroom/)
+
+**Центр:**
+- **config/urls.py** — маршрутизация REST API (DefaultRouter + path)
+- **config/asgi.py** — HTTP + WebSocket (Django Channels)
+  → от asgi.py стрелка к apps/chat/routing.py → apps/chat/consumers.py
+
+**Слой «контроллеры» (Django REST views.py) — ветви от urls.py:**
+
+apps/users/views.py:
+  LoginView, LogoutView, MeView, PublicRegisterView,
+  EmailVerifyView, PasswordResetRequestView, RecoveryCodeRequestView,
+  UserDetailView, TeacherStudentDirectoryView
+
+apps/courses/views.py:
+  CourseViewSet, CategoryViewSet, MyCoursesView, TeacherCoursesView,
+  StudyGroupListCreateView, CourseSectionListCreateView, CourseScheduleView
+
+apps/materials/views.py:
+  MediaUploadView, SectionLessonListCreateView, LessonDetailView, LessonCompleteView
+
+apps/assignments/views.py:
+  CourseAssignmentListCreateView, AssignmentSubmitView, SubmissionGradeView,
+  TeacherGradebookView, GradesListView
+
+apps/discussions/views.py:
+  CourseForumListCreateView, ForumThreadListCreateView, ThreadVoteView
+
+apps/chat/views.py:
+  ChatRoomListCreateView, ChatMessageListCreateView, ChatDirectEnsureView
+
+apps/notifications/views.py:
+  NotificationListView, UnreadCountView
+
+apps/calendar_events/views.py + community_views.py + platform_schedule_views.py:
+  EventListCreateView, CommunityEventListCreateView, StudyGroupScheduleView
+
+apps/certificates/views.py:
+  CertificateListView, VerifyCertificateView
+
+apps/analytics/views.py:
+  PlatformAnalyticsView, TeacherAnalyticsView, StudentAnalyticsView
+
+apps/administration/views.py:
+  AdminUserListCreateView, AdminCourseListView, AdminLogsView, AdminTicketsView,
+  AdminFlaggedListView, AdminSettingsView, GuestContactCreateView
+
+**Слой сервисов / вспомогательная логика (стрелки от views):**
+- apps/users/authentication.py (EmailTokenObtainPairSerializer)
+- apps/users/serializers.py
+- apps/courses/serializers.py
+- apps/assignments/serializers.py
+- apps/chat/serializers.py, apps/chat/services.py
+- core/permissions.py
+- core/middleware.py (ActiveAccountMiddleware)
+- apps/users/tasks.py, apps/analytics/tasks.py (Celery, если показать)
+
+**Слой данных (от urls.py / ORM вниз):**
+- Узел-агрегатор: **Django ORM (models.py)** — не отдельный DbContext, а модели по apps
+- От него горизонтально к сущностям:
+  apps/users/models.py → CustomUser, UserSettings
+  apps/courses/models.py → Course, Category, Enrollment, StudyGroup
+  apps/materials/models.py → Section, Lesson, LessonCompletion
+  apps/assignments/models.py → Assignment, Submission, Grade
+  apps/discussions/models.py → Forum, Thread, Reply
+  apps/chat/models.py → ChatRoom, Message
+  apps/notifications/models.py → Notification
+  apps/calendar_events/models.py → Event, CommunityEvent
+  apps/certificates/models.py → Certificate
+  apps/administration/models.py → SystemLog, SupportTicket
+- Все models → **PostgreSQL**
+
+**Связи показать логически:**
+views → serializers → models → PostgreSQL;
+asgi → consumers → models (чат real-time).
+
+Не включать папку .venv и миграции на схему (слишком мелко).
+
+
+████████████████████████████████████████████████████████████████████████████████
+ПРОМПТ 2 — СТРУКТУРНАЯ СХЕМА: КЛИЕНТСКАЯ ЧАСТЬ
+████████████████████████████████████████████████████████████████████████████████
+
+Нарисуй структурную схему клиентской части проекта **Aura Learn** — 
+в том же стиле, что учебный пример с React/Expo (app/_layout.tsx, ветки по ролям).
+
+**Стек:** Vite + React 18 + TypeScript + react-router-dom + TanStack Query + Zustand + axios.
+
+**Стиль (обязательно):**
+- Узлы — имена файлов в src/...
+- Центр: **src/App.tsx** (светло-голубой) + **src/main.tsx** над ним.
+- Ветки по ролям: admin, teacher, student (как (admin), (client) на примере).
+- Снизу/сбоку: api.ts, stores, hooks, utils.
+- Подпись: «Структурная схема. Клиентская часть. Aura Learn».
+- Формат: SVG / draw.io / Mermaid.
+
+**Конфигурация (сверху → main.tsx):**
+- package.json
+- vite.config.ts
+- tailwind.config.ts
+- index.html
+
+**main.tsx → App.tsx → провайдеры (горизонтально от App):**
+- components/LanguageProvider.tsx
+- components/ThemeProvider.tsx
+- components/AuthProvider.tsx
+- components/RoleRoute.tsx
+- @tanstack/react-query (QueryClientProvider в App.tsx)
+
+**Публичные страницы (от App.tsx):**
+- pages/Landing.tsx
+- pages/Login.tsx, pages/Register.tsx
+- pages/auth/ForgotPassword.tsx
+- pages/auth/ForgotPasswordVerify.tsx
+- pages/auth/ForgotPasswordReset.tsx
+- pages/Contact.tsx, pages/Support.tsx, pages/About.tsx, pages/FAQ.tsx
+- pages/RoleDashboardRedirect.tsx
+
+**Ветка ADMIN (pages/admin/):**
+- AdminDashboard.tsx      ← /admin/dashboard
+- AdminUsers.tsx          ← /admin/users
+- AdminUserDetail.tsx     ← /admin/users/:userId
+- AdminCourses.tsx        ← /admin/courses
+- AdminCourseManage.tsx   ← /admin/courses/:courseId/manage/...
+- AdminEvents.tsx         ← /admin/events
+- AdminReports.tsx        ← /admin/reports
+- AdminSupport.tsx        ← /admin/support
+- pages/Schedule.tsx      ← /admin/schedule
+- pages/MessagesPage.tsx  ← /admin/messages
+- pages/Settings.tsx      ← /admin/settings
+
+**Ветка TEACHER (pages/teacher/):**
+- pages/Dashboard.tsx           ← /teacher/dashboard
+- TeacherCourses.tsx            ← /teacher/courses
+- TeacherCourseManage.tsx       ← /teacher/courses/:courseId/manage/...
+- TeacherStudents.tsx           ← /teacher/students
+- TeacherAnalytics.tsx          ← /teacher/analytics
+- pages/Assignments.tsx         ← /teacher/assignments
+- pages/Schedule.tsx            ← /teacher/schedule
+- pages/MessagesPage.tsx        ← /teacher/messages
+- pages/Settings.tsx            ← /teacher/settings
+
+**Ветка STUDENT (pages/student/ + общие):**
+- pages/Dashboard.tsx           ← /student/dashboard
+- StudentCourses.tsx            ← /student/courses
+- StudentCourseDetail.tsx       ← /student/courses/:courseId/...
+- StudentCalendar.tsx           ← /student/calendar
+- StudentEvents.tsx             ← /student/events
+- StudentAnalytics.tsx          ← /student/analytics
+- pages/Grades.tsx              ← /student/grades
+- pages/Assignments.tsx         ← /student/assignments
+- pages/Schedule.tsx              ← /student/schedule
+- pages/MessagesPage.tsx          ← /student/messages
+- pages/Settings.tsx              ← /student/settings
+
+**Общие компоненты (от страниц к layout):**
+- components/DashboardLayout.tsx
+- components/AppSidebar.tsx
+- components/TopNavbar.tsx
+- components/Breadcrumbs.tsx
+- config/roleNavigation.ts
+- components/course/RealCourseWorkspace.tsx
+
+**Состояние и API (левая/нижняя зона, как auth-context + api.ts на примере):**
+- stores/authStore.ts          ← AuthProvider
+- hooks/useAuth.ts
+- lib/api.ts                   ← центральный axios + JWT refresh
+- lib/getApiBaseUrl.ts
+- lib/authPublicApi.ts           ← регистрация/контакт без токена
+- lib/api/adminData.ts
+- hooks/useCourses.ts
+- hooks/useNotifications.ts
+- hooks/useChat.ts
+- stores/assignmentsStore.ts
+
+**Утилиты (нижний ряд):**
+- lib/utils.ts
+- lib/asList.ts
+- lib/passwordStrength.ts
+- lib/getInitials.ts
+- i18n/messages.ts
+- components/ui/* (shadcn — один узел «ui components», без перечисления всех 40 файлов)
+
+**Связи:**
+- Страницы → hooks/stores → lib/api.ts → backend REST /api/...
+- MessagesPage + useChat.ts → WebSocket чат (backend asgi)
+- RoleRoute → authStore (роли: admin, teacher, student)
+
+Не рисуй каждый файл из components/ui/ по отдельности — один блок «shadcn/ui».
+
+
+████████████████████████████████████████████████████████████████████████████████
+ПРОМПТ 3 (КОРОТКИЙ) — ОБЕ СХЕМЫ СРАЗУ, ЕСЛИ НУЖНО 2 КАРТИНКИ
+████████████████████████████████████████████████████████████████████████████████
+
+Сделай ДВЕ отдельные структурные схемы для LMS **Aura Learn**:
+1) Сервер: Django REST + Channels, корень classroom/backend/, центр config/urls.py, 
+   внизу PostgreSQL и models.py по приложениям (список из промпта 1).
+2) Клиент: Vite React, корень src/, центр App.tsx, ветки admin/teacher/student 
+   (список из промпта 2), снизу lib/api.ts и stores.
+
+Стиль как на учебных схемах .NET API и React Router: прямоугольники-файлы, 
+стрелки зависимостей, голубой центр и БД. Русские заголовки. SVG.
+
+================================================================================
+СОВЕТ: в Claude с включёнными «Artifacts» попросите: «создай интерактивный SVG».
+Для Word/PDF — экспорт SVG или вставка скриншота из draw.io.
+================================================================================

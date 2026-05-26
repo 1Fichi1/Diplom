@@ -1,0 +1,199 @@
+================================================================================
+  ДИАГРАММА КЛАССОВ (DTO) — Aura Learn
+  UML, как учебный пример (стереотип «DTO», только поля + типы)
+================================================================================
+
+В проекте DTO = Django REST **Serializers** (apps/*/serializers.py).
+На диаграмме можно писать имена Dto для наглядности (как в примере C#).
+
+
+================================================================================
+ПРОМПТ ДЛЯ ИИ — СКОПИРОВАТЬ ЦЕЛИКОМ (+ приложить скрин DTO)
+================================================================================
+
+Нарисуй UML-диаграмму классов **DTO** для API платформы **Aura Learn** — в **ТОЧНОМ 
+стиле приложенного учебного примера**:
+
+ОФОРМЛЕНИЕ:
+- Только классы-DTO, **без стрелок и связей** между ними (как на скрине)
+- Каждый класс: стереотип **«DTO»** над именем
+- Секция полей: **+ИмяПоля : тип** (публичные, PascalCase)
+- Nullable: **?** (string?, int?, Guid?, decimal?)
+- Три горизонтальных ряда (3–4 DTO в ряду)
+- Чёрно-белая схема
+- Заголовок: «Диаграмма классов. DTO. Aura Learn»
+- Ровно **11 классов** (как в примере)
+- SVG или PlantUML
+- Не добавляй оплату, Telegram, RequestId, EmployeeId, Price
+
+─── РЯД 1: Аутентификация и аккаунт ───
+
+«DTO» Authorization
+  +Email : string
+  +Password : string
+
+«DTO» Registration
+  +FirstName : string
+  +LastName : string
+  +Email : string
+  +Username : string
+  +Password : string
+
+«DTO» RecoveryReset
+  +Email : string
+  +Code : string
+  +NewPassword : string
+
+«DTO» VerifyEmailRequest
+  +Email : string
+  +Code : string
+
+
+─── РЯД 2: Админ и курс ───
+
+«DTO» ChangeRoleDto
+  +Role : string
+
+«DTO» ToggleAccountStatusDto
+  +AccountStatus : string
+
+«DTO» AssignTeacherDto
+  +TeacherId : Guid
+
+«DTO» EnrollStudentDto
+  +StudentId : Guid
+
+
+─── РЯД 3: Чат, задания, ответы API ───
+
+«DTO» CreateMessageDto
+  +RoomId : int
+  +Content : string
+  +MessageType : string
+
+«DTO» SubmitAssignmentDto
+  +AssignmentId : int
+  +TextContent : string
+  +FileUrl : string?
+
+«DTO» GradeSubmissionDto
+  +SubmissionId : int
+  +PointsEarned : decimal?
+  +Passed : bool?
+  +Feedback : string
+
+«DTO» MessageResponseDto
+  +Id : int
+  +RoomId : int
+  +SenderId : Guid
+  +Content : string
+  +MessageType : string
+  +SentAt : DateTime
+  +FirstName : string
+  +LastName : string
+  +RoleName : string
+
+
+Раскладка: 4 + 4 + 4 блока в три ряда (если 11 — убери EnrollStudentDto или 
+объедини ряд 3 в 3 DTO: CreateMessageDto, SubmitAssignmentDto, MessageResponseDto 
+и GradeSubmissionDto перенеси во 2-й ряд).
+
+Вариант ровно 11:
+  Ряд1: Authorization, Registration, RecoveryReset, VerifyEmailRequest (4)
+  Ряд2: ChangeRoleDto, ToggleAccountStatusDto, AssignTeacherDto, GradeSubmissionDto (4)
+  Ряд3: CreateMessageDto, SubmitAssignmentDto, MessageResponseDto (3)
+
+
+================================================================================
+СООТВЕТСТВИЕ ПРИМЕР → AURA LEARN (реальный код)
+================================================================================
+
+  Authorization          →  Login (email + password), EmailTokenObtainPairSerializer
+  Registration           →  PublicRegisterSerializer
+  ResetPassword          →  RecoveryResetSerializer
+  VerifyEmailRequest     →  EmailVerifySerializer
+  ChangeRoleDto          →  AdminUserUpdateSerializer.role
+  ToggleActiveDto        →  AdminUserUpdateSerializer.account_status
+  UpdatePriceDto         →  GradeSubmissionDto.points_earned (нет оплаты курса)
+  AssignEmployeeDto      →  CourseAdminPatchSerializer.teacher_id
+  CreateCommentDto       →  CreateMessageDto (чат) / ReplySerializer (форум)
+  UpdateCommentDto       →  SubmissionStudentPatchSerializer.student_comment
+  CommentResponseDto     →  MessageSerializer + sender / MessageResponseDto
+
+
+================================================================================
+PLANTUML
+================================================================================
+
+@startuml AuraLearn_DTO
+title Диаграмма классов. DTO. Aura Learn
+
+class Authorization <<DTO>> {
+  +Email : string
+  +Password : string
+}
+
+class Registration <<DTO>> {
+  +FirstName : string
+  +LastName : string
+  +Email : string
+  +Username : string
+  +Password : string
+}
+
+class RecoveryReset <<DTO>> {
+  +Email : string
+  +Code : string
+  +NewPassword : string
+}
+
+class VerifyEmailRequest <<DTO>> {
+  +Email : string
+  +Code : string
+}
+
+class ChangeRoleDto <<DTO>> {
+  +Role : string
+}
+
+class ToggleAccountStatusDto <<DTO>> {
+  +AccountStatus : string
+}
+
+class AssignTeacherDto <<DTO>> {
+  +TeacherId : Guid
+}
+
+class GradeSubmissionDto <<DTO>> {
+  +SubmissionId : int
+  +PointsEarned : decimal?
+  +Passed : bool?
+  +Feedback : string
+}
+
+class CreateMessageDto <<DTO>> {
+  +RoomId : int
+  +Content : string
+  +MessageType : string
+}
+
+class SubmitAssignmentDto <<DTO>> {
+  +AssignmentId : int
+  +TextContent : string
+  +FileUrl : string?
+}
+
+class MessageResponseDto <<DTO>> {
+  +Id : int
+  +RoomId : int
+  +SenderId : Guid
+  +Content : string
+  +SentAt : DateTime
+  +FirstName : string
+  +LastName : string
+  +RoleName : string
+}
+
+@enduml
+
+================================================================================

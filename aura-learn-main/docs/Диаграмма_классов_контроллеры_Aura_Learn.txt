@@ -1,0 +1,277 @@
+================================================================================
+  ДИАГРАММА КЛАССОВ — контроллеры и сервисы (Aura Learn)
+  UML, как учебный пример (ControllerBase + DbContext + Controllers)
+================================================================================
+
+Стек: Django REST Framework (не .NET). Аналоги:
+  ControllerBase     →  APIView / generics.GenericAPIView
+  SorapcContext      →  Django ORM (модели apps.*)
+  IEmailService      →  tasks.send_*_email + django.core.mail
+  Controller         →  *View / *ViewSet в apps/*/views.py
+
+
+================================================================================
+ПРОМПТ ДЛЯ ИИ — СКОПИРОВАТЬ ЦЕЛИКОМ (+ приложить скрин примера)
+================================================================================
+
+Нарисуй UML-диаграмму классов **контроллеров и сервисов** для backend **Aura Learn** 
+(Django REST Framework) — в **ТОЧНОМ стиле приложенного учебного примера 
+(ASP.NET Controllers + DbContext)**:
+
+ОФОРМЛЕНИЕ:
+- Чёрно-белая UML, прямоугольники в 3 секции: имя класса | поля | методы
+- В центре внизу: **APIView** (светло-фиолетовый фон) — базовый класс DRF
+- Сверху по центру: **<<Django ORM>>** класс **AuraLearnModels** со списком моделей 
+  (как DbSet в SorapcContext) и методом save/query
+- Контроллеры — **два вертикальных столбца** слева и справа от APIView
+- Справа сверху: интерфейс **<<interface>> IAuthService** и класс **JWTAuthService** 
+  (пунктирная стрелка implements)
+- Наследование: сплошная стрелка с пустым наконечником от каждого View к APIView
+- Зависимость: пунктир от контроллера к AuraLearnModels (использует ORM)
+- AuthViews зависит от IAuthService (поле _authService)
+- Заголовок: «Диаграмма классов. Контроллеры и сервисы. Aura Learn»
+- Результат: SVG или PlantUML
+
+НЕ ВЫДУМЫВАЙ классов вне списка. Не рисуй PaymentsController, Telegram, YooKassa.
+
+
+─── <<Django ORM>> AuraLearnModels (верх, центр) ───
+Стереотип <<Django ORM>>
+Поля (модели):
+  Users: CustomUser
+  Courses: Course, Category, Enrollment, StudyGroup
+  Materials: Section, Lesson, LessonCompletion
+  Assignments: Assignment, Submission, Grade
+  Chat: ChatRoom, Message
+  Notifications: Notification
+  Discussions: Forum, Thread, Reply
+  Calendar: Event, CommunityEvent
+  Certificates: Certificate
+  Administration: SystemLog, SupportTicket
+Методы:
+  objects: Manager
+  save(): void
+
+
+─── БАЗОВЫЙ КЛАСС (центр) ───
+APIView
+  (базовые методы DRF: get, post, put, patch, delete)
+
+
+─── ЛЕВЫЙ СТОЛБЕЦ КОНТРОЛЛЕРОВ ───
+
+NotificationListView : APIView
+  _permission: IsAuthenticated
+  get(request): Response          // список уведомлений
+  post MarkRead(request): Response
+
+ChatRoomListCreateView : APIView
+  get(request): Response
+  post(request): Response
+
+ChatMessageListCreateView : APIView
+  get(request, room_id): Response
+  post(request, room_id): Response
+
+DiscussionForumView : APIView
+  get(request, slug): Response     // CourseForumListCreateView
+  post(request, slug): Response
+
+EventListCreateView : APIView
+  get(request): Response
+  post(request): Response
+
+CategoryViewSet : APIView
+  list(request): Response
+  retrieve(request, pk): Response
+
+CertificateListView : APIView
+  get(request): Response
+
+AdminLogsView : APIView
+  get(request): Response
+
+AdminTicketsView : APIView
+  get(request): Response
+
+GuestContactCreateView : APIView
+  post(request): Response
+
+
+─── ПРАВЫЙ СТОЛБЕЦ КОНТРОЛЛЕРОВ ───
+
+CourseViewSet : APIView
+  list(request): Response
+  create(request): Response
+  retrieve(request, pk): Response
+  update(request, pk): Response
+  destroy(request, pk): Response
+
+CourseAssignmentListCreateView : APIView
+  get(request, slug): Response
+  post(request, slug): Response
+
+SubmissionGradeView : APIView
+  post(request, pk): Response     // выставить оценку
+
+LessonDetailView : APIView
+  get(request, pk): Response
+  patch(request, pk): Response
+  delete(request, pk): Response
+
+EnrollmentManageView : APIView
+  post AddStudent(request, slug): Response
+  delete RemoveStudent(request, slug, student_id): Response
+
+UsersMeView : APIView
+  get(request): Response
+  patch(request): Response
+  delete(request): Response
+
+AuthViews : APIView
+  _authService: IAuthService
+  post Login(request): Response
+  post Register(request): Response
+  post Logout(request): Response
+  post VerifyEmail(request): Response
+  post ResetPassword(request): Response
+  post RecoveryCode(request): Response
+
+AdminUserListCreateView : APIView
+  get(request): Response
+  post(request): Response
+
+AdminCourseListView : APIView
+  get(request): Response
+  post(request): Response
+
+PlatformAnalyticsView : APIView
+  get(request): Response
+
+
+─── СЕРВИСЫ (правый верхний угол) ───
+
+<<interface>> IAuthService
+  createTokens(user): dict
+  sendVerificationEmail(user): Task
+  sendPasswordResetEmail(user): Task
+
+JWTAuthService
+  _settings: Settings
+  createTokens(user): dict
+  sendVerificationEmail(user): void
+  sendPasswordResetEmail(user): void
+  (implements IAuthService — пунктирная стрелка)
+
+EmailTokenObtainPairSerializer
+  validate(attrs): dict
+  get_token(user): Token
+
+ChatWebSocketService
+  broadcast_chat_message(msg): void
+  send_notification_ws(user, payload): void
+
+PermissionService
+  IsTeacherOrAdmin: Permission
+  IsAdmin: Permission
+  IsCourseTeacher: Permission
+  user_can_manage_course(user, course): bool
+
+
+─── СВЯЗИ ───
+1. Все *View → наследование → APIView
+2. Каждый View → пунктир → AuraLearnModels (использует модели)
+3. AuthViews → IAuthService (ассоциация _authService)
+4. JWTAuthService - -|> IAuthService
+5. ChatMessageListCreateView → ChatWebSocketService (вызов после post)
+6. Все View → PermissionService (permission_classes)
+
+
+Раскладка как на скрине: DbContext сверху, ControllerBase (APIView) в центре 
+между двумя колонками контроллеров, Email/JWT сервис справа.
+
+
+================================================================================
+КРАТКАЯ ТАБЛИЦА: ПРИМЕР → AURA LEARN
+================================================================================
+
+  ControllerBase          →  APIView
+  SorapcContext           →  AuraLearnModels (Django ORM)
+  AuthController          →  AuthViews (LoginView, PublicRegisterView, …)
+  RequestsController      →  CourseViewSet + CourseAssignmentListCreateView
+  UsersController         →  UsersMeView + AdminUserListCreateView
+  CommentsController      →  ChatMessageListCreateView / DiscussionForumView
+  NotificationsController →  NotificationListView
+  PhotosController        →  MediaUploadView / LessonDetailView (файлы)
+  AuditLogsController     →  AdminLogsView
+  IEmailService           →  IAuthService + JWTAuthService + tasks email
+  RolesController         →  AdminRolesView (роли как enum, не DbSet)
+
+
+================================================================================
+PLANTUML (упрощённый черновик)
+================================================================================
+
+@startuml AuraLearn_Controllers
+title Диаграмма классов. Контроллеры и сервисы. Aura Learn
+
+class AuraLearnModels <<Django ORM>> {
+  CustomUser
+  Course
+  Enrollment
+  Assignment
+  Submission
+  Message
+  Notification
+  SystemLog
+}
+
+class APIView #lavender {
+  +get()
+  +post()
+}
+
+interface IAuthService {
+  +createTokens()
+  +sendVerificationEmail()
+}
+
+class JWTAuthService {
+  +createTokens()
+  +sendVerificationEmail()
+}
+
+class AuthViews {
+  _authService: IAuthService
+  +Login()
+  +Register()
+  +Logout()
+}
+
+class CourseViewSet {
+  +list()
+  +create()
+  +update()
+}
+
+class SubmissionGradeView {
+  +post()
+}
+
+class NotificationListView {
+  +get()
+}
+
+JWTAuthService ..|> IAuthService
+AuthViews --> IAuthService
+AuthViews --|> APIView
+CourseViewSet --|> APIView
+SubmissionGradeView --|> APIView
+NotificationListView --|> APIView
+CourseViewSet ..> AuraLearnModels
+SubmissionGradeView ..> AuraLearnModels
+NotificationListView ..> AuraLearnModels
+
+@enduml
+
+================================================================================
